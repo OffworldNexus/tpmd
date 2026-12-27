@@ -101,14 +101,20 @@ hex = "0.4"
 # logout. `tpmd-backend-keyring` pulls exactly one of the three store crates in,
 # chosen by target OS, so no build contains another platform's store.
 keyring-core = "1.0"
-zbus-secret-service-keyring-store = "1.0"
+# 2.0 moves the Secret Service crates onto `zbus` 6 (which folded `zvariant`,
+# `zbus_names` and `zvariant_derive` in), the only line carrying the fix for
+# RUSTSEC-2026-0724. `zbus` 5 has no patched release: 5.19.0 is its newest.
+zbus-secret-service-keyring-store = "2.0"
 apple-native-keyring-store = "1.0"
 windows-native-keyring-store = "1.1"
 # The session bus itself, for noticing that a locked store has reopened. The store
 # crate talks to the Secret Service but does not expose its connection, and an
-# unlock is worth an event rather than a timer — async only, matching what the
-# store already pulls in.
-zbus = { version = "5", default-features = false, features = ["tokio"] }
+# unlock is worth an event rather than a timer. `default-rt` is the backend a
+# connection falls back to where no Tokio runtime is current — which is exactly
+# the store's case, since it is called from a plain OS thread — `tokio` is what
+# the watcher, an async task on the daemon's own runtime, builds on, and `proxy`
+# carries the signal subscriptions.
+zbus = { version = "6", default-features = false, features = ["default-rt", "tokio", "proxy"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tempfile = "3"
 proptest = { version = "1.11", default-features = false, features = ["std"] }

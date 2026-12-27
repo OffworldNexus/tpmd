@@ -251,11 +251,12 @@ nothing in it.
   one. `select_level` is the only place that decision is made.
 - Do not add key enumeration: keys are addressed by fingerprint only.
 - Do not export private key material: no such operation exists.
-- Do not call the OS credential store from an async thread. Its blocking API —
-  and its `Drop` — call `block_on` on a runtime of its own, which panics on any
-  thread that already has a runtime context, `spawn_blocking` threads included;
-  `tpmd-backend-keyring` owns the only correct path and nothing else may take a
-  shortcut around it.
+- Do not call the OS credential store from an async thread. Every call is a
+  round-trip to the OS store, and the Linux store's blocking API drives a
+  runtime of its own on the calling thread (`zruntime::block_on`), so a call
+  belongs on a plain thread with no runtime context, serialised by the store
+  lock; `tpmd-backend-keyring` owns the only correct path and nothing else may
+  take a shortcut around it.
 - Do not park a client on a store that is *gone*. Only a **closed** store is
   waitable — something the user can change — and every wait must end in `OPENED`
   or an error. "Waiting for ever" is the failure the closed/gone split exists to

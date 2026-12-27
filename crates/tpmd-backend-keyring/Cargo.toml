@@ -26,12 +26,14 @@ tracing.workspace = true
 # one platform never contains another platform's store code.
 #
 # Linux: the Secret Service over the session bus, through zbus (pure Rust).
-# `rt-tokio-crypto-rust` selects the Tokio runtime and the pure-Rust crypto, so
-# no libdbus and therefore no C toolchain is needed. The kernel keyring store
-# (`linux-keyutils-keyring-store`) is deliberately not used: it dies with logout
-# and reboot, which is the storage class this level exists to avoid.
+# `crypto-rust` selects the pure-Rust crypto, so no libdbus and therefore no C
+# toolchain is needed; the crate's default `rt-default` is the runtime its
+# blocking calls drive themselves, which is what a plain store thread needs. The
+# kernel keyring store (`linux-keyutils-keyring-store`) is deliberately not
+# used: it dies with logout and reboot, which is the storage class this level
+# exists to avoid.
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
-zbus-secret-service-keyring-store = { workspace = true, features = ["rt-tokio-crypto-rust"] }
+zbus-secret-service-keyring-store = { workspace = true, features = ["crypto-rust"] }
 # Watching the bus for an unlock, which the store crate does not expose.
 zbus.workspace = true
 futures-util.workspace = true

@@ -468,9 +468,7 @@ const SLOW_TICK: Duration = Duration::from_secs(30);
     unix,
     not(any(target_os = "macos", target_os = "ios", target_os = "android"))
 ))]
-async fn default_collection(
-    connection: &zbus::Connection,
-) -> Option<zbus::zvariant::OwnedObjectPath> {
+async fn default_collection(connection: &zbus::Connection) -> Option<zbus::OwnedObjectPath> {
     let proxy = zbus::Proxy::new(
         connection,
         SECRETS_SERVICE,
@@ -480,7 +478,7 @@ async fn default_collection(
     .await
     .ok()?;
     proxy
-        .call::<_, _, zbus::zvariant::OwnedObjectPath>("ReadAlias", &("default",))
+        .call::<_, _, zbus::OwnedObjectPath>("ReadAlias", &("default",))
         .await
         .ok()
 }
