@@ -257,7 +257,7 @@ store trait.
 
 | OS | Store crate | Credential store |
 | --- | --- | --- |
-| Linux | `zbus-secret-service-keyring-store` (`rt-tokio-crypto-rust`) | Secret Service on the session bus, login collection |
+| Linux | `zbus-secret-service-keyring-store` (`crypto-rust`, default `rt-default` runtime) | Secret Service on the session bus, login collection |
 | macOS | `apple-native-keyring-store` (`keychain`) | login keychain, reachable only from an Aqua session |
 | Windows | `windows-native-keyring-store` | Credential Manager, under a loaded user profile |
 

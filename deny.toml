@@ -42,15 +42,10 @@
 # requirement admits 0.39.0 or newer and still builds on Rust 1.94 — then drop
 # the entry, let `cargo update` take the patched version, and re-run the store
 # tests.
-#
-# `zvariant`, `zvariant_derive` and `zbus_names` were folded into `zbus` at 6.0
-# and are marked unmaintained as of 2026-10-16 (RUSTSEC-2026-0370 through
-# -0372). The Secret Service credential store reaches them through `zbus` 5,
-# which is what `secret-service` still builds on, so there is no upgrade to take
-# — the advisories say as much themselves ("No safe upgrade is available").
-# None of them is a vulnerability: they are unmaintained notices about crates
-# that were merged into their parent. Remove these ignores as soon as
-# `secret-service` moves to zbus 6, or if that backend is dropped.
+# `zvariant`, `zbus_names` and `zvariant_derive` left the graph with `zbus` 6,
+# which folded them in; the Secret Service credential store now builds on that
+# line through `zbus-secret-service-keyring-store` 2.0, so their unmaintained
+# notices (RUSTSEC-2026-0370 through -0372) no longer need an ignore.
 # `chrono` was marked unmaintained on 2026-11-22 (RUSTSEC-2026-0543), with no
 # safe upgrade in the `chrono` crate itself (the advisory recommends migrating
 # to `jiff` or `time`). `tpmd` does not depend on `chrono` directly: it enters
@@ -60,9 +55,6 @@
 # `chrono` dependency or migrate to `jiff`/`time`.
 ignore = [
     "RUSTSEC-2026-0459", # libsqlite3-sys: bundled SQLite < 3.54.0, not exposed
-    "RUSTSEC-2026-0370", # zvariant, unmaintained
-    "RUSTSEC-2026-0371", # zbus_names, unmaintained
-    "RUSTSEC-2026-0372", # zvariant_derive, unmaintained
     "RUSTSEC-2026-0543", # chrono, unmaintained (transitive via sea-orm/sqlx)
 ]
 
@@ -83,9 +75,10 @@ confidence-threshold = 0.8
 
 # `warn`, not `deny`, on purpose: the graph legitimately carries more than one
 # semver line of a few crates — `sha2` 0.10 (SeaORM/sqlx) beside 0.11
-# (`p256`/`secret-service`), `hashbrown` 0.16 beside 0.17, and the `zbus` 5
-# tree — because the consumers are on incompatible majors. Unifying them is an
-# upstream change, not a tpmd defect, so these are reported as information.
+# (`p256`/`secret-service`), `hashbrown` 0.16 beside 0.17, `syn` 2 beside 3, and
+# the two `windows-sys` lines — because the consumers are on incompatible
+# majors. Unifying them is an upstream change, not a tpmd defect, so these are
+# reported as information.
 [bans]
 multiple-versions = "warn"
 wildcards = "allow"

@@ -107,13 +107,11 @@ impl Access {
 
 /// Keep a store alive for the rest of the process.
 ///
-/// The store is never dropped, deliberately. The Linux store disconnects on
-/// `Drop` by calling `block_on` on a runtime of its own (`zbus`'s blocking
-/// API), and that panics on any thread that already has a runtime context —
-/// which is every thread the daemon does async work on. Dropping it elsewhere
-/// would mean tracking every clone's last reference; not dropping it at all
-/// means one session-bus connection, which the daemon holds for its whole life
-/// anyway and which the process exit closes.
+/// The store is never dropped, deliberately. It is one connection to the OS
+/// store — a session-bus connection on Linux — that the daemon holds for its
+/// whole life anyway, and the handle is handed to `'static` closures, so it has
+/// to outlive every call: there is nothing to gain from closing it early and a
+/// `Drop` on an arbitrary thread to reason about. Process exit closes it.
 fn keep_alive(store: Arc<CredentialStore>) -> &'static CredentialStore {
     let kept: &'static Arc<CredentialStore> = Box::leak(Box::new(store));
     &**kept
@@ -202,14 +200,13 @@ impl KeyringBackend {
 /// Run `call` on a thread that carries **no** async runtime context, and await
 /// its result.
 ///
-/// The stores are synchronous, so they must not run on the executor — but
-/// `tokio::task::spawn_blocking` is *also* unusable, and for a subtler reason:
-/// Tokio enters the runtime context on its blocking threads, and the Linux
-/// store reaches the session bus through zbus's blocking API, which builds a
-/// static runtime of its own and calls `block_on` on it. `Runtime::block_on`
-/// panics when a runtime context is already entered, which is exactly what a
-/// `spawn_blocking` thread has. A plain OS thread has none, so this is where
-/// store calls go.
+/// The stores are synchronous: every call is a round-trip to the OS store, so it
+/// must not hold an executor thread. `tokio::task::spawn_blocking` is not the
+/// place for it either, because Tokio enters the runtime context on its blocking
+/// threads, and the Linux store's blocking API drives a runtime of its own on
+/// the thread that calls it (`zruntime::block_on`) — so the call would run a
+/// second runtime inside a Tokio worker instead of on a thread of its own. A
+/// plain OS thread carries neither, so this is where store calls go.
 ///
 /// The store lock is taken on the worker thread, so every store call in the
 /// process is serialised. Nothing here may call back into a store operation:
